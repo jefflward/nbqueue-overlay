@@ -52,23 +52,45 @@ Add a **Browser** source with:
 | Setting | Value |
 | --- | --- |
 | URL | `http://localhost:3000/` |
-| Width | about `400` |
-| Height | about `50` for the header plus about `47` per entry |
+| Width | `375` |
+| Height | `190` (the header and 3 players) |
 
-- How many entries you see is decided by the source height. Resize it during the stream to show more or fewer.
+![OBS browser source properties](docs/obs-properties.png)
+
+The screenshot uses demo mode (`?demo=10`) and the default `metal` theme to preview the layout. For a live stream, use the plain URL, or add only `?theme=<name>`.
+
+- **Changing the height:** how many entries you see is decided by the source height. The header takes about `50` and each entry about `46`, so use `50 + 46 × players` (for example `235` for 4, `145` for 2). You can also drag the source taller or shorter during the stream.
 - Don't add an OBS "Browser Auto-refresh" filter or a periodic refresh. The page already updates itself, and a full reload causes flicker.
 - If you change the CSS and nothing happens, open the source properties and click **Refresh cache of current page**.
 - The server must be running whenever the source is visible.
 
-## Customizing the look
+## Previewing without a live queue
 
-All styling is in [`public/overlay.css`](public/overlay.css). Colors, stripe and header opacity, and font sizes are variables and values at the top of the file. It's served with `no-store`, so a browser source refresh picks up edits without restarting the server.
+To set up your layout and theme without going live, add `?demo=N` to the URL for a fake queue with `N` players (0 to 10), for example `http://localhost:3000/?demo=3`. Add `&closed` to preview the closed header, and combine it with a theme: `http://localhost:3000/?demo=3&theme=ocean`. Demo mode never contacts the real queue. Remove `?demo=` from the OBS URL before you go live.
+
+## Themes
+
+Colors live in themes, so you can match your stream background without touching the layout. Pick one by adding `?theme=<name>` to the OBS URL, for example `http://localhost:3000/?theme=ocean`. Switching only needs a refresh of the source.
+
+| Theme | Look | Preview |
+| --- | --- | --- |
+| `metal` (default) | Neutral dark bars with green numbers | ![metal theme](docs/themes/metal.png) ![metal theme, 6 players](docs/themes/metal-list.png) |
+| `ocean` | Navy bars with gold numbers, for bright blue backgrounds | ![ocean theme](docs/themes/ocean.png) ![ocean theme, 6 players](docs/themes/ocean-list.png) |
+
+The previews are the demo list. The first image of each theme is over the matching chess.com board background, and the second is the 6-player list over OBS's plain dark preview.
+
+To make your own, copy [`public/themes/metal.css`](public/themes/metal.css) to `public/themes/<name>.css`, change the color variables (`--row-bg` tints every row and `--stripe` is added on top of odd rows), and use `?theme=<name>`. Theme names can use lowercase letters, numbers and `-`. To set a default without the query string, add `THEME=<name>` to `.env.local`. An unknown theme falls back to the default.
+
+## Customizing the layout
+
+Layout and font sizes are in [`public/overlay.css`](public/overlay.css). It's served with `no-store`, so a browser source refresh picks up edits without restarting the server.
 
 Other settings, in [`src/index.ts`](src/index.ts):
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `PORT` environment variable | `3000` | Local port to listen on |
+| `THEME` environment variable | `metal` | Theme used when the URL has no `?theme=` |
 | `refreshSeconds` | `15` | How often the page checks for queue changes |
 | `upstreamTimeoutMs` | `20000` | How long to wait for the upstream before using the last good copy |
 
@@ -77,7 +99,7 @@ Please keep the refresh interval reasonable (5 seconds or more). The upstream is
 ## How it works
 
 1. `GET /` fetches `QUEUE_URL` and removes the page's stylesheets, inline styles, and scripts.
-2. It injects `overlay.css` and a small script, `public/refresh.js`.
+2. It injects `overlay.css`, the selected theme and a small script, `public/refresh.js`.
 3. The script re-requests the page in the background and replaces just the list when it has changed, so nothing repaints between changes.
 
 The overlay depends on the upstream page's markup (`.panel-group`, `.list-group-item`, and `.user-message`). If the maintainer changes that markup, the selectors in `overlay.css` and `refresh.js` will need updating.

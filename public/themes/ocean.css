@@ -1,0 +1,13 @@
+/* Ocean: deep navy bars with a warm accent, so text stays readable over the
+   bright blue chess.com ocean background. Dark tints (not light ones) are what
+   separate the rows from the water. */
+:root {
+    --green: #ffd166;
+    --text: #ffffff;
+    --header-text: #ffffff;
+    --header-bg: rgba(3, 22, 48, 0.72);
+    --row-bg: rgba(3, 22, 48, 0.35);
+    --stripe: rgba(3, 22, 48, 0.3);
+    --divider: rgba(255, 255, 255, 0.25);
+    --shadow: 0 1px 3px rgba(0, 10, 30, 1);
+}

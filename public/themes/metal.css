@@ -1,0 +1,11 @@
+/* Metal: neutral dark translucent bars with chess.com green numbers. */
+:root {
+    --green: #81b64c;
+    --text: rgba(255, 255, 255, 0.88);
+    --header-text: rgba(255, 255, 255, 0.85);
+    --header-bg: rgba(0, 0, 0, 0.3);
+    --row-bg: transparent;
+    --stripe: rgba(255, 255, 255, 0.08);
+    --divider: rgba(255, 255, 255, 0.08);
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}

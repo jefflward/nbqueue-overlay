@@ -1,3 +1,4 @@
+import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -46,7 +47,12 @@ const queueUrl = readQueueUrl();
 
 const app = express();
 
-const overlayTag = '<link rel="stylesheet" href="/overlay/overlay.css">';
+const baseTag = '<link rel="stylesheet" href="/overlay/overlay.css">';
+
+// Themes are files in public/themes/<name>.css that only set the color variables.
+// Pick one with ?theme=<name> on the OBS URL, or set THEME in the config file.
+const defaultTheme = 'metal';
+const themeNamePattern = /^[a-z0-9-]+$/;
 
 // OBS keeps the page loaded, so /overlay/refresh.js polls for queue changes
 // and swaps the list in place (no reload, no flicker).
@@ -74,6 +80,26 @@ function insertBefore(html: string, marker: string, content: string): string {
 }
 
 const publicDir = path.join(srcDir, '..', 'public');
+
+// Returns the requested theme if it exists, else the configured default, else metal.
+async function resolveTheme(requested: unknown): Promise<string> {
+    const candidates = [requested, process.env.THEME, defaultTheme];
+
+    for (const candidate of candidates) {
+        if (typeof candidate !== 'string' || !themeNamePattern.test(candidate)) {
+            continue;
+        }
+
+        try {
+            await access(path.join(publicDir, 'themes', `${candidate}.css`));
+            return candidate;
+        } catch {
+            // No such theme; try the next candidate.
+        }
+    }
+
+    return defaultTheme;
+}
 
 // no-store so OBS's embedded browser never serves a stale stylesheet.
 app.use(
@@ -112,9 +138,47 @@ async function loadQueuePage(): Promise<string | undefined> {
     }
 }
 
+// Fake entries for ?demo=N: a display name plus a chess.com username, as on the real page.
+const demoPlayers = [
+    { display: 'ViewerOne', chess: 'pawnstorm99' },
+    { display: 'ViewerTwo', chess: 'knight_rider_42' },
+    { display: 'ViewerThree', chess: 'a_really_long_chess_username' },
+    { display: 'ViewerFour', chess: 'rookie_of_the_year' },
+    { display: 'ViewerFive', chess: 'bishopbasher' },
+    { display: 'ViewerSix', chess: 'queens_gambit_fan' },
+    { display: 'ViewerSeven', chess: 'endgame_enjoyer' },
+    { display: 'ViewerEight', chess: 'zugzwang_zed' },
+    { display: 'ViewerNine', chess: 'fianchetto_fred' },
+    { display: 'ViewerTen', chess: 'castle_early' },
+];
+
+// A stand-in page with the same markup as the real one, so layout and themes can be set up
+// without a live queue. Never touches the network.
+function buildDemoPage(requestedCount: number, closed: boolean): string {
+    const count = Math.min(Math.max(Math.trunc(requestedCount) || 3, 0), demoPlayers.length);
+    const status = closed ? 'Closed' : 'Open';
+    const items = demoPlayers
+        .slice(0, count)
+        .map(
+            (player) =>
+                `<li class="list-group-item">${player.display}<blockquote class="user-message">${player.chess}</blockquote></li>`,
+        )
+        .join('');
+
+    return `<!DOCTYPE html><html lang="en"><head><title>Demo</title></head><body>
+<div class="container"><div class="row"><div class="panel-group"><div class="panel panel-default">
+<div class="panel-heading"><h4 class="panel-title"><a>Queue: <b>default</b> | Status: <b> ${status} </b> </a></h4></div>
+<div class="panel-collapse collapse in"><ul class="list-group">${items}</ul></div>
+</div></div></div></div></body></html>`;
+}
+
 // Reskin proxy: serve the configured queue page with our stylesheet injected last.
-app.get('/', async (_, res) => {
-    const html = await loadQueuePage();
+// ?demo=N shows N fake players (0 to 10) instead; add &closed to preview the closed header.
+app.get('/', async (req, res) => {
+    const html =
+        req.query.demo === undefined
+            ? await loadQueuePage()
+            : buildDemoPage(Number(req.query.demo), req.query.closed !== undefined);
 
     if (html === undefined) {
         // Nothing to show yet. Keep reloading so OBS recovers once the upstream is back.
@@ -122,7 +186,9 @@ app.get('/', async (_, res) => {
         return;
     }
 
-    const skinned = insertBefore(html, '</body>', overlayTag + refreshScriptTag);
+    const theme = await resolveTheme(req.query.theme);
+    const themeTag = `<link rel="stylesheet" href="/overlay/themes/${theme}.css">`;
+    const skinned = insertBefore(html, '</body>', baseTag + themeTag + refreshScriptTag);
 
     res.type('html').set('Cache-Control', 'no-store').send(skinned);
 });

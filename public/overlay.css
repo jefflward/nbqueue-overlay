@@ -1,16 +1,7 @@
 /* Queue styled after chess.com's move list: plain header bar, zebra-striped rows,
    number column on the left. The proxy strips the page's own CSS and scripts,
-   so this is the only styling. Backgrounds are translucent so the video shows through. */
-
-:root {
-    --green: #81b64c;
-    --text: rgba(255, 255, 255, 0.88);
-    --header-text: rgba(255, 255, 255, 0.85);
-    --header-bg: rgba(0, 0, 0, 0.3);
-    --stripe: rgba(255, 255, 255, 0.08);
-    --divider: rgba(255, 255, 255, 0.08);
-    --shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
-}
+   so this is the only layout styling. Colors come from a theme file in
+   themes/ (loaded after this one), which sets the variables used below. */
 
 * {
     box-sizing: border-box;
@@ -76,8 +67,13 @@ h1,
     counter-increment: queue;
 }
 
+.list-group-item {
+    background-color: var(--row-bg);
+}
+
+/* The stripe is layered over the row background so every row keeps its own tint. */
 .list-group-item:nth-child(odd) {
-    background: var(--stripe);
+    background-image: linear-gradient(var(--stripe), var(--stripe));
 }
 
 .list-group-item::before {
