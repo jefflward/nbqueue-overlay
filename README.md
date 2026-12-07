@@ -14,6 +14,24 @@ It fetches your queue page, strips the original styling and scripts, and serves 
 - Keeps showing the last good list if the upstream is slow or temporarily down.
 - Listens on `127.0.0.1` only, so nothing is exposed to your network.
 
+## Quick start
+
+1. Install [Node.js](https://nodejs.org) (the LTS version, 22 or newer).
+2. Start the overlay:
+   - **Windows:** double-click `start.bat`.
+   - **Mac:** double-click `start.command`.
+3. The first time, it installs what it needs and asks for your queue URL. Type `!q list` in your chat and paste the URL it gives you.
+4. In OBS, add a Browser source with the URL `http://localhost:3000/` (see [OBS setup](#obs-setup) for the size).
+
+Leave the window open while you stream. To change the queue URL later, delete the file `.env.local` and start it again.
+
+Notes:
+
+- **Mac:** if macOS says it can't open `start.command`, right-click it, choose **Open**, then **Open** again. If it says it isn't executable (this can happen when you download a zip), run `chmod +x start.command` once in Terminal.
+- **Windows:** if SmartScreen warns about `start.bat`, choose **More info**, then **Run anyway**. The script is plain text you can read.
+
+The sections below are the manual setup and reference.
+
 ## Requirements
 
 - Node.js 22 or newer
@@ -29,7 +47,7 @@ It fetches your queue page, strips the original styling and scripts, and serves 
 
 2. Get your queue URL by running `!q list` in your chat. It looks like `https://nbq.gerhard.dev/<your-id>`. The id is unique to you.
 
-3. Create a file named `.env.local` in the project root (or in `src/`) containing:
+3. Copy `.env.example` to `.env.local` in the project root (or in `src/`) and fill in the URL, so it contains:
 
    ```
    QUEUE_URL=https://nbq.gerhard.dev/<your-id>
