@@ -63,6 +63,29 @@ The sections below are the manual setup and reference.
 
    The server exits at startup with a clear message if `QUEUE_URL` is missing, invalid, or not `https://`.
 
+## Optional: a custom `!join` command
+
+Instead of the stock `!q join <message>`, you can make your own Nightbot `!join` command that calls nbqueue directly and prints a friendly usage message when the viewer leaves out their username.
+
+In Nightbot, create a command named `!join` (user level **Everyone**) with this response:
+
+```
+$(eval '$(querystring)'.replace(/%20/g, '').length > 0 ? '$(urlfetch https://nbq.gerhard.dev?q=join%20$(querystring)&token=YOUR_TOKEN)' : 'Please specify a Chess.com username. → !join ChessComUsername')
+```
+
+Replace `YOUR_TOKEN` with your own nbqueue token. The auto setup at <https://nbq.gerhard.dev/install/auto> doesn't display it. It writes the token into the root `!q` command in Nightbot, whose response looks like `$(urlfetch https://nbq.gerhard.dev?q=$(querystring)&token=...)`. Open that command in your Nightbot dashboard and copy the value after `token=`. The other commands (`!random`, `!remove`, `!who`, and so on) are optional aliases that just chain to `!q`, so they don't contain the token. Never paste the real token into screenshots, issues or chat.
+
+How it works:
+
+- Nightbot resolves variables from the inside out, and it does not re-evaluate the result of `$(eval)`. That's why `urlfetch` sits inside the `eval`: its reply becomes plain text before `eval` chooses between the reply and the usage message. The reverse, with `eval` returning the text `$(urlfetch ...)`, doesn't work: Nightbot prints it as literal text, which also leaks your token into chat.
+- `$(querystring)` is already URL-encoded, so the join URL uses `%20`, not a literal space.
+- The `.replace(/%20/g, '')` check treats a whitespace-only message as empty.
+
+Limits:
+
+- The fetch runs even when no username is given, and its reply is discarded.
+- If the nbqueue reply contains an apostrophe, the `eval` breaks. If some usernames give a blank or error response, use the simpler form, which has no fallback message: `$(urlfetch https://nbq.gerhard.dev?q=join%20$(querystring)&token=YOUR_TOKEN)`.
+
 ## OBS setup
 
 Add a **Browser** source with:
