@@ -138,10 +138,43 @@ async function loadQueuePage(): Promise<string | undefined> {
     }
 }
 
+const queueItemPattern = /(<li\b[^>]*class=["'][^"']*list-group-item[^"']*["'][^>]*>)([\s\S]*?)(<\/li>)/gi;
+const messagePattern = /<blockquote\b[^>]*class=["'][^"']*user-message[^"']*["'][^>]*>([\s\S]*?)<\/blockquote>/i;
+
+function stripText(markup: string): string {
+    return markup
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;/gi, ' ')
+        .trim();
+}
+
+// When a viewer joined without typing a message (their chess username), show their YouTube
+// chat name prefixed with @ in that slot so it's obvious no username was given.
+function fillEmptyMessages(html: string): string {
+    return html.replace(queueItemPattern, (whole, open: string, inner: string, close: string) => {
+        const message = messagePattern.exec(inner);
+
+        if (message !== null && stripText(message[1]) !== '') {
+            return whole;
+        }
+
+        const chatName = stripText(message === null ? inner : inner.replace(messagePattern, ''));
+
+        if (chatName === '') {
+            return whole;
+        }
+
+        const label = chatName.startsWith('@') ? chatName : `@${chatName}`;
+        const nameMarkup = message === null ? inner : inner.replace(messagePattern, '');
+
+        return `${open}${nameMarkup}<blockquote class="user-message">${label}</blockquote>${close}`;
+    });
+}
+
 // Fake entries for ?demo=N: a display name plus a chess.com username, as on the real page.
 const demoPlayers = [
     { display: 'ViewerOne', chess: 'pawnstorm99' },
-    { display: 'ViewerTwo', chess: 'knight_rider_42' },
+    { display: 'ViewerTwo', chess: '' },
     { display: 'ViewerThree', chess: 'a_really_long_chess_username' },
     { display: 'ViewerFour', chess: 'rookie_of_the_year' },
     { display: 'ViewerFive', chess: 'bishopbasher' },
@@ -187,8 +220,9 @@ app.get('/', async (req, res) => {
     }
 
     const theme = await resolveTheme(req.query.theme);
+    const filled = fillEmptyMessages(html);
     const themeTag = `<link rel="stylesheet" href="/overlay/themes/${theme}.css">`;
-    const skinned = insertBefore(html, '</body>', baseTag + themeTag + refreshScriptTag);
+    const skinned = insertBefore(filled, '</body>', baseTag + themeTag + refreshScriptTag);
 
     res.type('html').set('Cache-Control', 'no-store').send(skinned);
 });
