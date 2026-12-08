@@ -158,13 +158,16 @@ function fillEmptyMessages(html: string): string {
             return whole;
         }
 
-        const chatName = stripText(message === null ? inner : inner.replace(messagePattern, ''));
+        const chatName = stripText(message === null ? inner : inner.replace(messagePattern, '')).replace(
+            /^\d+\.\s*/,
+            '',
+        );
 
         if (chatName === '') {
             return whole;
         }
 
-        const label = chatName.startsWith('@') ? chatName : `@${chatName}`;
+        const label = `@${chatName}`;
         const nameMarkup = message === null ? inner : inner.replace(messagePattern, '');
 
         return `${open}${nameMarkup}<blockquote class="user-message">${label}</blockquote>${close}`;
