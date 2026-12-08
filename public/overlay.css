@@ -89,10 +89,9 @@ h1,
     max-width: 45%;
     overflow: hidden;
     color: var(--text);
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 18px;
+    font-weight: 700;
     line-height: 1.2;
-    opacity: 0.8;
     text-overflow: ellipsis;
     white-space: nowrap;
 }

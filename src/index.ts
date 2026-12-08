@@ -160,7 +160,9 @@ function fillEmptyMessages(html: string): string {
             return whole;
         }
 
-        const chatName = `<span class="queue-chat-name">@${nameMarkup}</span>`;
+        // YouTube names already arrive with a leading @, so only add one when it's missing.
+        const prefix = stripText(nameMarkup).startsWith('@') ? '' : '@';
+        const chatName = `<span class="queue-chat-name">${prefix}${nameMarkup}</span>`;
 
         if (message === null || stripText(message[1]) === '') {
             return `${open}${chatName}${close}`;
