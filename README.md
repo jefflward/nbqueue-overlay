@@ -8,7 +8,7 @@ It fetches your queue page, strips the original styling and scripts, and serves 
 
 ## What it does
 
-- Shows only the numbered usernames. Viewers join with `!q join <message>`, and the message (for example a chess.com username) is what the overlay displays.
+- Shows the numbered YouTube chat name and the optional Chess.com username supplied in the join message, for example `@Viewer (ChessName)`. The Chess.com username is user-provided and is not verified.
 - Transparent background, so your scene shows through.
 - Polls for changes every 15 seconds and swaps in only the list, with no page reload.
 - Keeps showing the last good list if the upstream is slow or temporarily down.

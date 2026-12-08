@@ -148,29 +148,25 @@ function stripText(markup: string): string {
         .trim();
 }
 
-// When a viewer joined without typing a message (their chess username), show their YouTube
-// chat name prefixed with @ in that slot so it's obvious no username was given.
+// Show who submitted each entry alongside the optional chess username they provided.
 function fillEmptyMessages(html: string): string {
     return html.replace(queueItemPattern, (whole, open: string, inner: string, close: string) => {
         const message = messagePattern.exec(inner);
+        const nameMarkup = (message === null ? inner : inner.replace(messagePattern, ''))
+            .replace(/^\s*\d+\.\s*/, '')
+            .trim();
 
-        if (message !== null && stripText(message[1]) !== '') {
+        if (nameMarkup === '' || stripText(nameMarkup) === '') {
             return whole;
         }
 
-        const chatName = stripText(message === null ? inner : inner.replace(messagePattern, '')).replace(
-            /^\d+\.\s*/,
-            '',
-        );
+        const chatName = `<span class="queue-chat-name">@${nameMarkup}</span>`;
 
-        if (chatName === '') {
-            return whole;
+        if (message === null || stripText(message[1]) === '') {
+            return `${open}${chatName}${close}`;
         }
 
-        const label = `@${chatName}`;
-        const nameMarkup = message === null ? inner : inner.replace(messagePattern, '');
-
-        return `${open}${nameMarkup}<blockquote class="user-message">${label}</blockquote>${close}`;
+        return `${open}${chatName}${message[0]}${close}`;
     });
 }
 
