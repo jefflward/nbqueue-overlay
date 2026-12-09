@@ -24,28 +24,49 @@ h1,
     display: none;
 }
 
-/* Header: "Queue: default | Status: Open" */
+/* Rounded outer card, like the scorekeeper overlay. Clipping here rounds the header and last row.
+   The height cap makes the card end (rounded) at the bottom of the OBS source when the queue is
+   longer than the source is tall, instead of the rows running off the edge. */
+.panel {
+    max-height: 100vh;
+    overflow: hidden;
+    border-radius: 24px;
+}
+
+/* Header: a chat-input style pill showing viewers how to join, like the YouTube chat box. */
 .panel-heading {
-    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
     background: var(--header-bg);
     border-bottom: 1px solid var(--divider);
 }
 
-.panel-title {
-    margin: 0;
+.join-hint {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: var(--input-bg);
+    color: var(--header-text);
     font-size: 20px;
     font-weight: 500;
-    color: var(--header-text);
+    line-height: 1.2;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.panel-title b {
-    font-weight: 500;
+.join-send {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    color: var(--header-text);
 }
 
-.panel-title a {
-    color: inherit;
-    text-decoration: none;
+.join-hint-closed {
+    opacity: 0.7;
 }
 
 /* Entries */
@@ -84,9 +105,7 @@ h1,
 }
 
 .queue-chat-name {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 45%;
+    flex: none;
     overflow: hidden;
     color: var(--text);
     font-size: 18px;
@@ -99,8 +118,7 @@ h1,
 /* Chess.com username. The page hides these with its own inline style/script. */
 .user-message {
     display: block !important;
-    flex: 1;
-    min-width: 0;
+    flex: none;
     margin: 0;
     padding: 0;
     border: 0;

@@ -94,20 +94,20 @@ Add a **Browser** source with:
 | --- | --- |
 | URL | `http://localhost:3000/` |
 | Width | `375` |
-| Height | `190` (the header and 3 players) |
+| Height | `222` (the join hint and 3 players) |
 
 ![OBS browser source properties](docs/obs-properties.png)
 
 The screenshot uses demo mode (`?demo=10`) and the default `metal` theme to preview the layout. For a live stream, use the plain URL, or add only `?theme=<name>`.
 
-- **Changing the height:** how many entries you see is decided by the source height. The header takes about `50` and each entry about `46`, so use `50 + 46 × players` (for example `235` for 4, `145` for 2). You can also drag the source taller or shorter during the stream.
+- **Changing the height:** the overlay shows 6 entries by default (change it with `?max=N`, for example `http://localhost:3000/?max=4`), and the source height decides how many of those fit. The join hint at the top takes about `84` and each entry about `46`, so use `84 + 46 × players` (for example `360` for the default of 6, `176` for 2). You can also drag the source taller or shorter during the stream.
 - Don't add an OBS "Browser Auto-refresh" filter or a periodic refresh. The page already updates itself, and a full reload causes flicker.
 - If you change the CSS and nothing happens, open the source properties and click **Refresh cache of current page**.
 - The server must be running whenever the source is visible.
 
 ## Previewing without a live queue
 
-To set up your layout and theme without going live, add `?demo=N` to the URL for a fake queue with `N` players (0 to 10), for example `http://localhost:3000/?demo=3`. Add `&closed` to preview the closed header, and combine it with a theme: `http://localhost:3000/?demo=3&theme=ocean`. Demo mode never contacts the real queue. Remove `?demo=` from the OBS URL before you go live.
+To set up your layout and theme without going live, add `?demo=N` to the URL for a fake queue with `N` players (0 to 10), for example `http://localhost:3000/?demo=3`. Add `&closed` to preview the closed hint, and combine it with a theme: `http://localhost:3000/?demo=3&theme=ocean`. Demo mode never contacts the real queue. Remove `?demo=` from the OBS URL before you go live.
 
 ## Themes
 

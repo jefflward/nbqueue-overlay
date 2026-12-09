@@ -148,6 +148,21 @@ function stripText(markup: string): string {
         .trim();
 }
 
+// Longest names shown, so the list keeps a steady width. Longer ones end in an ellipsis.
+const maxChatNameLength = 14;
+const maxChessNameLength = 18;
+
+// Shorten already-escaped text to a visible length, treating each HTML entity as one character.
+function truncate(text: string, limit: number): string {
+    const characters = text.match(/&#?\w+;|[\s\S]/gu) ?? [];
+
+    if (characters.length <= limit) {
+        return text;
+    }
+
+    return `${characters.slice(0, limit - 1).join('').trimEnd()}…`;
+}
+
 // Show who submitted each entry alongside the optional chess username they provided.
 function fillEmptyMessages(html: string): string {
     return html.replace(queueItemPattern, (whole, open: string, inner: string, close: string) => {
@@ -161,14 +176,60 @@ function fillEmptyMessages(html: string): string {
         }
 
         // YouTube names already arrive with a leading @, so only add one when it's missing.
-        const prefix = stripText(nameMarkup).startsWith('@') ? '' : '@';
-        const chatName = `<span class="queue-chat-name">${prefix}${nameMarkup}</span>`;
+        const name = stripText(nameMarkup);
+        const prefix = name.startsWith('@') ? '' : '@';
+        const chatName = `<span class="queue-chat-name">${truncate(`${prefix}${name}`, maxChatNameLength)}</span>`;
+        const chessName = message === null ? '' : stripText(message[1]);
 
-        if (message === null || stripText(message[1]) === '') {
+        if (chessName === '') {
             return `${open}${chatName}${close}`;
         }
 
-        return `${open}${chatName}${message[0]}${close}`;
+        return `${open}${chatName}<blockquote class="user-message">${truncate(chessName, maxChessNameLength)}</blockquote>${close}`;
+    });
+}
+
+const headingPattern = /(<div\b[^>]*class=["'][^"']*panel-heading[^"']*["'][^>]*>)([\s\S]*?)(<\/div>)/i;
+const statusPattern = /Status:\s*<b>\s*([^<]*?)\s*<\/b>/i;
+
+// Outline paper plane, like the send button next to the YouTube chat box.
+const sendIcon =
+    '<svg class="join-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4l18 8-18 8 2-8z M5 12h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+
+const defaultMaxEntries = 6;
+const maxEntriesLimit = 50;
+
+// Read ?max=N: how many entries to show. Anything missing or invalid falls back to the default.
+function parseMaxEntries(value: unknown): number {
+    const parsed = typeof value === 'string' ? Number.parseInt(value, 10) : Number.NaN;
+
+    if (!Number.isFinite(parsed) || parsed < 1) {
+        return defaultMaxEntries;
+    }
+
+    return Math.min(parsed, maxEntriesLimit);
+}
+
+// Drop entries past the limit. They stay queued upstream and move up as others leave.
+function limitEntries(html: string, maxEntries: number): string {
+    let seen = 0;
+
+    return html.replace(queueItemPattern, (whole) => {
+        seen += 1;
+
+        return seen > maxEntries ? '' : whole;
+    });
+}
+
+// Replace the "Queue: default | Status: Open" header with a chat-input style hint showing viewers
+// how to join. While the queue is closed the hint says so instead.
+function replaceHeading(html: string): string {
+    return html.replace(headingPattern, (_whole, open: string, inner: string, close: string) => {
+        const status = statusPattern.exec(inner)?.[1].toLowerCase();
+        const text = status === 'closed' ? 'Queue is closed' : '!join ChessComUsername';
+        const modifier = status === 'closed' ? ' join-hint-closed' : '';
+
+        return `${open}<div class="join-hint${modifier}">${text}</div>${sendIcon}${close}`;
     });
 }
 
@@ -207,7 +268,8 @@ function buildDemoPage(requestedCount: number, closed: boolean): string {
 }
 
 // Reskin proxy: serve the configured queue page with our stylesheet injected last.
-// ?demo=N shows N fake players (0 to 10) instead; add &closed to preview the closed header.
+// ?demo=N shows N fake players (0 to 10) instead; add &closed to preview the closed hint.
+// ?max=N limits how many entries show (default 6).
 app.get('/', async (req, res) => {
     const html =
         req.query.demo === undefined
@@ -221,7 +283,7 @@ app.get('/', async (req, res) => {
     }
 
     const theme = await resolveTheme(req.query.theme);
-    const filled = fillEmptyMessages(html);
+    const filled = fillEmptyMessages(limitEntries(replaceHeading(html), parseMaxEntries(req.query.max)));
     const themeTag = `<link rel="stylesheet" href="/overlay/themes/${theme}.css">`;
     const skinned = insertBefore(filled, '</body>', baseTag + themeTag + refreshScriptTag);
 
