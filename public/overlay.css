@@ -63,7 +63,7 @@ h1,
     /* Letter-spacing trails the last letter; this keeps the word visually centered. */
     padding-left: calc(0.6em + 0.12em);
     /* Neon glow on the letters and the border. */
-    text-shadow: 0 0 6px currentColor, 0 0 14px currentColor;
+    text-shadow: 0 0 2px color-mix(in srgb, currentColor 60%, transparent), 0 0 8px color-mix(in srgb, currentColor 45%, transparent);
     box-shadow: 0 0 8px currentColor, inset 0 0 8px currentColor;
     text-transform: uppercase;
     white-space: nowrap;
