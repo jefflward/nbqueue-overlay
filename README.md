@@ -8,7 +8,9 @@ It fetches your queue page, strips the original styling and scripts, and serves 
 
 ## What it does
 
-- Shows the numbered YouTube chat name and the optional Chess.com username supplied in the join message, for example `@Viewer (ChessName)`. The Chess.com username is user-provided and is not verified.
+- Shows a large neon **OPEN** or **CLOSED** sign at the top, with a person icon and the number of viewers waiting beside it. The count is the whole queue, even when `?max=N` shows fewer rows.
+- Shows each numbered entry on two lines: the YouTube chat name, with the optional Chess.com username from the join message smaller underneath. The Chess.com username is user-provided and is not verified.
+- Shows "Queue is empty" as a plain row when nobody is waiting.
 - Transparent background, so your scene shows through.
 - Polls for changes every 15 seconds and swaps in only the list, with no page reload.
 - Keeps showing the last good list if the upstream is slow or temporarily down.
@@ -67,6 +69,8 @@ The sections below are the manual setup and reference.
 
 Instead of the stock `!q join <message>`, you can make your own Nightbot `!join` command that calls nbqueue directly and prints a friendly usage message when the viewer leaves out their username.
 
+The overlay doesn't show the join command itself, so remind viewers in chat. A Nightbot timer works well: in **Timers**, add one every 10 minutes or so with a message like `To play → !join ChessComUsername`. Timers don't follow the queue status, so turn it off yourself when you close the queue.
+
 In Nightbot, create a command named `!join` (user level **Everyone**) with this response:
 
 ```
@@ -100,7 +104,7 @@ Add a **Browser** source with:
 
 The screenshot uses demo mode (`?max=6&demo=10`) and the default `metal` theme to preview the layout. For a live stream, use the plain URL, or add only `?theme=<name>`.
 
-- **Changing the height:** the overlay shows 6 entries by default (change it with `?max=N`, for example `http://localhost:3000/?max=4`), and the source height decides how many of those fit. The OPEN/CLOSED sign at the top takes about `60` and each entry about `75` (about `50` if the viewer gave no Chess.com name), so use `60 + 75 × players` (for example `510` for the default of 6, `210` for 2). You can also drag the source taller or shorter during the stream.
+- **Changing the height:** the overlay shows 6 entries by default (change it with `?max=N`, for example `http://localhost:3000/?max=4`), and the source height decides how many of those fit. The OPEN/CLOSED sign at the top takes about `60` and each entry about `75` (about `50` if the viewer gave no Chess.com name), so use `60 + 75 × players` (for example `510` for the default of 6, `210` for 2). You can also drag the source taller or shorter during the stream. The sign and queue count scale with the source width. `350` fits both at full size, and a narrower source gets a smaller sign.
 - Don't add an OBS "Browser Auto-refresh" filter or a periodic refresh. The page already updates itself, and a full reload causes flicker.
 - If you change the CSS and nothing happens, open the source properties and click **Refresh cache of current page**.
 - The server must be running whenever the source is visible.
@@ -143,7 +147,7 @@ Please keep the refresh interval reasonable (5 seconds or more). The upstream is
 2. It injects `overlay.css`, the selected theme and a small script, `public/refresh.js`.
 3. The script re-requests the page in the background and replaces just the list when it has changed, so nothing repaints between changes.
 
-The overlay depends on the upstream page's markup (`.panel-group`, `.list-group-item`, and `.user-message`). If the maintainer changes that markup, the selectors in `overlay.css` and `refresh.js` will need updating.
+The overlay depends on the upstream page's markup (`.panel-group`, `.panel-heading`, `.list-group-item`, and `.user-message`), on the header text `Status: Open` or `Status: Closed`, and on the empty-queue row starting with "Queue is empty". If the maintainer changes any of these, the selectors in `overlay.css` and `refresh.js` and the patterns in `src/index.ts` will need updating.
 
 ## Troubleshooting
 
