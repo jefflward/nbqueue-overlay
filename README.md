@@ -93,12 +93,12 @@ Add a **Browser** source with:
 | Setting | Value |
 | --- | --- |
 | URL | `http://localhost:3000/` |
-| Width | `375` |
-| Height | `222` (the sign and 3 players) |
+| Width | `350` |
+| Height | `500` (the sign and 6 players) |
 
 ![OBS browser source properties](docs/obs-properties.png)
 
-The screenshot uses demo mode (`?demo=10`) and the default `metal` theme to preview the layout. For a live stream, use the plain URL, or add only `?theme=<name>`.
+The screenshot uses demo mode (`?max=6&demo=10`) and the default `metal` theme to preview the layout. For a live stream, use the plain URL, or add only `?theme=<name>`.
 
 - **Changing the height:** the overlay shows 6 entries by default (change it with `?max=N`, for example `http://localhost:3000/?max=4`), and the source height decides how many of those fit. The OPEN/CLOSED sign at the top takes about `60` and each entry about `75` (about `50` if the viewer gave no Chess.com name), so use `60 + 75 × players` (for example `510` for the default of 6, `210` for 2). You can also drag the source taller or shorter during the stream.
 - Don't add an OBS "Browser Auto-refresh" filter or a periodic refresh. The page already updates itself, and a full reload causes flicker.
@@ -115,10 +115,10 @@ Colors live in themes, so you can match your stream background without touching 
 
 | Theme | Look | Preview |
 | --- | --- | --- |
-| `metal` (default) | Neutral dark bars with green numbers | ![metal theme](docs/themes/metal.png) ![metal theme, 6 players](docs/themes/metal-list.png) |
-| `ocean` | Navy bars with gold numbers, for bright blue backgrounds | ![ocean theme](docs/themes/ocean.png) ![ocean theme, 6 players](docs/themes/ocean-list.png) |
+| `metal` (default) | Neutral dark bars with green numbers | ![metal theme](docs/themes/metal.png) |
+| `ocean` | Navy bars with gold numbers, for bright blue backgrounds | ![ocean theme](docs/themes/ocean.png) |
 
-The previews are the demo list. The first image of each theme is over the matching chess.com board background, and the second is the 6-player list over OBS's plain dark preview.
+The previews are the demo list (`?max=6&demo=10`) in each theme.
 
 To make your own, copy [`public/themes/metal.css`](public/themes/metal.css) to `public/themes/<name>.css`, change the color variables (`--row-bg` tints every row and `--stripe` is added on top of odd rows), and use `?theme=<name>`. Theme names can use lowercase letters, numbers and `-`. To set a default without the query string, add `THEME=<name>` to `.env.local`. An unknown theme falls back to the default.
 
