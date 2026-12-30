@@ -163,6 +163,8 @@ function truncate(text: string, limit: number): string {
     return `${characters.slice(0, limit - 1).join('').trimEnd()}…`;
 }
 
+const emptyQueuePattern = /^queue is empty/i;
+
 // Show who submitted each entry alongside the optional chess username they provided.
 function fillEmptyMessages(html: string): string {
     return html.replace(queueItemPattern, (whole, open: string, inner: string, close: string) => {
@@ -175,26 +177,28 @@ function fillEmptyMessages(html: string): string {
             return whole;
         }
 
-        // YouTube names already arrive with a leading @, so only add one when it's missing.
         const name = stripText(nameMarkup);
+
+        // The upstream's placeholder row isn't a viewer, so show it as plain, full-width text.
+        if (emptyQueuePattern.test(name)) {
+            return `<li class="list-group-item queue-empty-item"><span class="queue-empty">${name}</span></li>`;
+        }
+
+        // YouTube names already arrive with a leading @, so only add one when it's missing.
         const prefix = name.startsWith('@') ? '' : '@';
         const chatName = `<span class="queue-chat-name">${truncate(`${prefix}${name}`, maxChatNameLength)}</span>`;
         const chessName = message === null ? '' : stripText(message[1]);
 
         if (chessName === '') {
-            return `${open}${chatName}${close}`;
+            return `${open}<div class="queue-names">${chatName}</div>${close}`;
         }
 
-        return `${open}${chatName}<blockquote class="user-message">${truncate(chessName, maxChessNameLength)}</blockquote>${close}`;
+        return `${open}<div class="queue-names">${chatName}<blockquote class="user-message">${truncate(chessName, maxChessNameLength)}</blockquote></div>${close}`;
     });
 }
 
 const headingPattern = /(<div\b[^>]*class=["'][^"']*panel-heading[^"']*["'][^>]*>)([\s\S]*?)(<\/div>)/i;
 const statusPattern = /Status:\s*<b>\s*([^<]*?)\s*<\/b>/i;
-
-// Outline paper plane, like the send button next to the YouTube chat box.
-const sendIcon =
-    '<svg class="join-send" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4l18 8-18 8 2-8z M5 12h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 
 const defaultMaxEntries = 6;
 const maxEntriesLimit = 50;
@@ -221,15 +225,36 @@ function limitEntries(html: string, maxEntries: number): string {
     });
 }
 
-// Replace the "Queue: default | Status: Open" header with a chat-input style hint showing viewers
-// how to join. While the queue is closed the hint says so instead.
-function replaceHeading(html: string): string {
-    return html.replace(headingPattern, (_whole, open: string, inner: string, close: string) => {
-        const status = statusPattern.exec(inner)?.[1].toLowerCase();
-        const text = status === 'closed' ? 'Queue is closed' : '!join ChessComUsername';
-        const modifier = status === 'closed' ? ' join-hint-closed' : '';
+// Small person silhouette shown next to the queue size.
+const peopleIcon =
+    '<svg class="queue-count-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5" fill="currentColor"/><path d="M3.5 21c0-5 3.8-8 8.5-8s8.5 3 8.5 8z" fill="currentColor"/></svg>';
 
-        return `${open}<div class="join-hint${modifier}">${text}</div>${sendIcon}${close}`;
+// How many viewers are queued, counted before ?max trims the list. The "Queue is empty"
+// placeholder row isn't a viewer.
+function countEntries(html: string): number {
+    let count = 0;
+
+    for (const match of html.matchAll(queueItemPattern)) {
+        const text = stripText(match[2]);
+
+        if (text !== '' && !emptyQueuePattern.test(text)) {
+            count += 1;
+        }
+    }
+
+    return count;
+}
+
+// Replace the "Queue: default | Status: Open" header with a big OPEN / CLOSED sign
+// and, beside it, how many viewers are waiting.
+function replaceHeading(html: string, entryCount: number): string {
+    return html.replace(headingPattern, (_whole, open: string, inner: string, close: string) => {
+        const closed = statusPattern.exec(inner)?.[1].toLowerCase() === 'closed';
+        const modifier = closed ? 'queue-sign-closed' : 'queue-sign-open';
+        const sign = `<div class="queue-sign ${modifier}">${closed ? 'Closed' : 'Open'}</div>`;
+        const count = `<div class="queue-count">${peopleIcon}<b>${entryCount}</b></div>`;
+
+        return `${open}${sign}${count}${close}`;
     });
 }
 
@@ -259,16 +284,17 @@ function buildDemoPage(requestedCount: number, closed: boolean): string {
                 `<li class="list-group-item">${player.display}<blockquote class="user-message">${player.chess}</blockquote></li>`,
         )
         .join('');
+    const rows = count === 0 ? '<li class="list-group-item">Queue is empty</li>' : items;
 
     return `<!DOCTYPE html><html lang="en"><head><title>Demo</title></head><body>
 <div class="container"><div class="row"><div class="panel-group"><div class="panel panel-default">
 <div class="panel-heading"><h4 class="panel-title"><a>Queue: <b>default</b> | Status: <b> ${status} </b> </a></h4></div>
-<div class="panel-collapse collapse in"><ul class="list-group">${items}</ul></div>
+<div class="panel-collapse collapse in"><ul class="list-group">${rows}</ul></div>
 </div></div></div></div></body></html>`;
 }
 
 // Reskin proxy: serve the configured queue page with our stylesheet injected last.
-// ?demo=N shows N fake players (0 to 10) instead; add &closed to preview the closed hint.
+// ?demo=N shows N fake players (0 to 10) instead; add &closed to preview the closed sign.
 // ?max=N limits how many entries show (default 6).
 app.get('/', async (req, res) => {
     const html =
@@ -283,7 +309,7 @@ app.get('/', async (req, res) => {
     }
 
     const theme = await resolveTheme(req.query.theme);
-    const filled = fillEmptyMessages(limitEntries(replaceHeading(html), parseMaxEntries(req.query.max)));
+    const filled = fillEmptyMessages(limitEntries(replaceHeading(html, countEntries(html)), parseMaxEntries(req.query.max)));
     const themeTag = `<link rel="stylesheet" href="/overlay/themes/${theme}.css">`;
     const skinned = insertBefore(filled, '</body>', baseTag + themeTag + refreshScriptTag);
 

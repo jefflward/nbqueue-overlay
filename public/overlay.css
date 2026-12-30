@@ -10,6 +10,8 @@
 html,
 body {
     margin: 0;
+    width: 100%;
+    overflow: hidden;
     background: transparent;
     color: var(--text);
     /* Keeps text readable over the video; inherited by everything below. */
@@ -33,40 +35,67 @@ h1,
     border-radius: 24px;
 }
 
-/* Header: a chat-input style pill showing viewers how to join, like the YouTube chat box. */
+/* Header: a big OPEN / CLOSED sign so the queue status is readable at a glance. */
 .panel-heading {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
+    gap: 14px;
+    justify-content: flex-start;
+    padding: 6px 12px;
     background: var(--header-bg);
     border-bottom: 1px solid var(--divider);
 }
 
-.join-hint {
-    flex: 1;
-    min-width: 0;
-    padding: 10px 20px;
-    border-radius: 999px;
-    background: var(--input-bg);
-    color: var(--header-text);
-    font-size: 20px;
-    font-weight: 500;
+/* Only as wide as its word, left-aligned in the header. The size comes from the width of the OBS
+   source (vw), leaving room for the queue count, so "CLOSED" (about 5.6em wide) still fits if the
+   source is narrow. */
+.queue-sign {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 0.6em;
+    border: 3px solid currentColor;
+    border-radius: 12px;
+    font-size: clamp(16px, calc((100vw - 150px) / 5.6), 34px);
+    font-weight: 800;
+    letter-spacing: 0.12em;
     line-height: 1.2;
+    /* Letter-spacing trails the last letter; this keeps the word visually centered. */
+    padding-left: calc(0.6em + 0.12em);
+    /* Neon glow on the letters and the border. */
+    text-shadow: 0 0 6px currentColor, 0 0 14px currentColor;
+    box-shadow: 0 0 8px currentColor, inset 0 0 8px currentColor;
+    text-transform: uppercase;
     white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
-.join-send {
+.queue-sign {
     flex: none;
-    width: 28px;
-    height: 28px;
-    color: var(--header-text);
 }
 
-.join-hint-closed {
-    opacity: 0.7;
+/* Queue size: a person icon and a number, to the right of the sign. */
+.queue-count {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    color: var(--header-text);
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.queue-count-icon {
+    width: 26px;
+    height: 26px;
+}
+
+.queue-sign-open {
+    color: #4cff6a;
+}
+
+.queue-sign-closed {
+    color: #ff4d4d;
 }
 
 /* Entries */
@@ -81,7 +110,7 @@ h1,
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 18px;
+    padding: 8px 18px;
     counter-increment: queue;
 }
 
@@ -99,16 +128,24 @@ h1,
     flex: none;
     min-width: 28px;
     color: var(--green);
-    font-size: 22px;
+    font-size: 30px;
     font-weight: 700;
     line-height: 1.2;
 }
 
+/* Chat name on top, Chess.com name underneath. */
+.queue-names {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
 .queue-chat-name {
-    flex: none;
+    display: block;
     overflow: hidden;
     color: var(--text);
-    font-size: 18px;
+    font-size: 28px;
     font-weight: 700;
     line-height: 1.2;
     text-overflow: ellipsis;
@@ -118,23 +155,27 @@ h1,
 /* Chess.com username. The page hides these with its own inline style/script. */
 .user-message {
     display: block !important;
-    flex: none;
     margin: 0;
     padding: 0;
     border: 0;
     color: var(--text);
-    font-size: 18px;
-    font-weight: 700;
+    opacity: 0.8;
+    font-size: 21px;
+    font-weight: 500;
     line-height: 1.2;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.user-message::before {
-    content: ' (';
+/* "Queue is empty" placeholder: no number, full width, no truncation. */
+.queue-empty-item::before {
+    display: none;
 }
 
-.user-message::after {
-    content: ')';
+.queue-empty {
+    color: var(--text);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
 }
