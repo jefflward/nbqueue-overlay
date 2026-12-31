@@ -148,21 +148,6 @@ function stripText(markup: string): string {
         .trim();
 }
 
-// Longest names shown, so the list keeps a steady width. Longer ones end in an ellipsis.
-const maxChatNameLength = 14;
-const maxChessNameLength = 18;
-
-// Shorten already-escaped text to a visible length, treating each HTML entity as one character.
-function truncate(text: string, limit: number): string {
-    const characters = text.match(/&#?\w+;|[\s\S]/gu) ?? [];
-
-    if (characters.length <= limit) {
-        return text;
-    }
-
-    return `${characters.slice(0, limit - 1).join('').trimEnd()}…`;
-}
-
 const emptyQueuePattern = /^queue is empty/i;
 
 // Show who submitted each entry alongside the optional chess username they provided.
@@ -186,14 +171,14 @@ function fillEmptyMessages(html: string): string {
 
         // YouTube names already arrive with a leading @, so only add one when it's missing.
         const prefix = name.startsWith('@') ? '' : '@';
-        const chatName = `<span class="queue-chat-name">${truncate(`${prefix}${name}`, maxChatNameLength)}</span>`;
+        const chatName = `<span class="queue-chat-name">${prefix}${name}</span>`;
         const chessName = message === null ? '' : stripText(message[1]);
 
         if (chessName === '') {
             return `${open}<div class="queue-names">${chatName}</div>${close}`;
         }
 
-        return `${open}<div class="queue-names">${chatName}<blockquote class="user-message">${truncate(chessName, maxChessNameLength)}</blockquote></div>${close}`;
+        return `${open}<div class="queue-names">${chatName}<blockquote class="user-message">${chessName}</blockquote></div>${close}`;
     });
 }
 
